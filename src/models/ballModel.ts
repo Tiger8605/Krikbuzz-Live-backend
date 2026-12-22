@@ -72,6 +72,12 @@ const ballSchema = new mongoose.Schema(
       ],
       default: "normal",
     },
+
+    isLegalDelivery: {
+  type: Boolean,
+  default: true,
+},
+
   },
   {
     timestamps: true,
