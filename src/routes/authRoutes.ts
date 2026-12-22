@@ -1,8 +1,6 @@
 
 import express from "express";
 
-const router = express.Router();
-
 import {
   registerUser,
   loginUser,
@@ -11,11 +9,11 @@ import {
 
 import { protect } from "../middleware/authMiddleware.js";
 
-// Authentication routes
+const router = express.Router();
+
 router.post("/signup", registerUser);
 router.post("/login", loginUser);
 
-// Protected routes
 router.get("/me", protect, getUserProfile);
 
 export default router;
