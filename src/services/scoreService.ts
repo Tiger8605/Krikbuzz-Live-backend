@@ -4,6 +4,7 @@ import mongoose from "mongoose";
 import Match from "../models/matchModel.js";
 import Ball from "../models/ballModel.js";
 import { broadcastBall } from "../websocket/wsServer.js";
+import { scorePredictions } from "../controllers/predictionController.js";
 
 interface BallInput {
   matchId: string;
@@ -107,6 +108,10 @@ if (!match.score) {
     // Broadcast only after the transaction commits.
     if (savedBall) {
       broadcastBall(data.matchId, savedBall);
+        await scorePredictions(
+    data.matchId,
+    savedBall.seq
+  );
     }
 
     return savedBall;
