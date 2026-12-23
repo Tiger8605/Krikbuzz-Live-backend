@@ -1,3 +1,4 @@
+import { startMatchSimulator } from "./simulator/matchSimulator.js";
 
 import "dotenv/config";
 
@@ -19,6 +20,8 @@ const startServer = async (): Promise<void> => {
 
     // Initialize WebSocket
     initializeWebSocket(httpServer);
+
+    await startMatchSimulator();
 
     // Start HTTP server
     httpServer.listen(PORT, () => {
