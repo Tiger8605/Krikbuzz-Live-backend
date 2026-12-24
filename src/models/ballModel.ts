@@ -60,6 +60,11 @@ const ballSchema = new mongoose.Schema(
       default: "",
     },
 
+        aiCommentary: {
+      type: String,
+      default: "",
+    },
+
     eventType: {
       type: String,
       enum: [

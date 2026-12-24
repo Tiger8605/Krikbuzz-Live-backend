@@ -2,6 +2,8 @@
 import { Request, Response, NextFunction } from "express";
 import Chat from "../models/chatModel.js";
 import Match from "../models/matchModel.js";
+import { moderateMessage } from "../services/moderationService.js";
+import { broadcastChatMessage } from "../websocket/wsServer.js";
 
 export const sendMessage = async (
   req: Request,
@@ -52,16 +54,41 @@ export const sendMessage = async (
       });
     }
 
-    const chat = await Chat.create({
-      userId,
-      matchId,
-      message: message.trim(),
-    });
+    // Check message before saving it
+const moderation = moderateMessage(message);
 
-    return res.status(201).json({
-      message: "Chat message sent successfully",
-      chat,
-    });
+if (!moderation.isAllowed) {
+  return res.status(400).json({
+    message: "Your message was blocked by moderation",
+    reason: moderation.reason,
+  });
+}
+
+if (!req.user) {
+  return res.status(401).json({
+    message: "Not authorized. Please login.",
+  });
+}
+
+const newMessage = await Chat.create({
+  userId: req.user.id,
+  matchId,
+  message,
+});
+
+// Prepare message for broadcasting
+const populatedMessage = await Chat.findById(newMessage._id)
+  .populate("userId", "name")
+  .lean();
+
+if (populatedMessage) {
+  broadcastChatMessage(matchId, populatedMessage);
+}
+
+return res.status(201).json({
+  message: "Message sent successfully",
+  chat: populatedMessage,
+});
   } catch (error) {
     next(error);
   }

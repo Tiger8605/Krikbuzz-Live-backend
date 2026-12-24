@@ -63,6 +63,55 @@ export const broadcastBall = (
   });
 };
 
+export const broadcastCommentary = (
+  matchId: string,
+  seq: number,
+  commentary: string
+): void => {
+  clients.forEach((client) => {
+    if (
+      client.matchId !== matchId ||
+      client.ws.readyState !== WebSocket.OPEN
+    ) {
+      return;
+    }
+
+    client.ws.send(
+      JSON.stringify({
+        type: "ai_commentary",
+        matchId,
+        seq,
+        commentary,
+      })
+    );
+  });
+};
+
+// ============================================
+// Broadcast chat message to match subscribers
+// ============================================
+
+export const broadcastChatMessage = (
+  matchId: string,
+  chatMessage: any
+): void => {
+  clients.forEach((client) => {
+    if (
+      client.matchId !== matchId ||
+      client.ws.readyState !== WebSocket.OPEN
+    ) {
+      return;
+    }
+
+    client.ws.send(
+      JSON.stringify({
+        type: "chat",
+        message: chatMessage,
+      })
+    );
+  });
+};
+
 // ============================================
 // Initialize WebSocket server
 // ============================================

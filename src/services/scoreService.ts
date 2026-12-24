@@ -1,10 +1,10 @@
-
 import mongoose from "mongoose";
 
 import Match from "../models/matchModel.js";
 import Ball from "../models/ballModel.js";
 import { broadcastBall } from "../websocket/wsServer.js";
 import { scorePredictions } from "../controllers/predictionController.js";
+import { addCommentaryJob } from "./commentaryQueue.js";
 
 interface BallInput {
   matchId: string;
@@ -38,13 +38,13 @@ export const addBall = async (data: BallInput) => {
         throw new Error("Match is not live");
       }
       // Initialize score if it is missing.
-if (!match.score) {
-  match.score = {
-    runs: 0,
-    wickets: 0,
-    overs: "0.0",
-  };
-}
+      if (!match.score) {
+        match.score = {
+          runs: 0,
+          wickets: 0,
+          overs: "0.0",
+        };
+      }
 
       const seq = match.currentSeq + 1;
 
@@ -53,13 +53,11 @@ if (!match.score) {
       const completedOvers = Number(oversParts[0] || 0);
       const completedBalls = Number(oversParts[1] || 0);
 
-      const legalBallsBefore =
-        completedOvers * 6 + completedBalls;
+      const legalBallsBefore = completedOvers * 6 + completedBalls;
 
       const isLegalDelivery = data.isLegalDelivery ?? true;
 
-      const legalBallsAfter =
-        legalBallsBefore + (isLegalDelivery ? 1 : 0);
+      const legalBallsAfter = legalBallsBefore + (isLegalDelivery ? 1 : 0);
 
       const over = Math.floor(legalBallsBefore / 6);
       const ball = isLegalDelivery
@@ -87,7 +85,7 @@ if (!match.score) {
             isLegalDelivery,
           },
         ],
-        { session }
+        { session },
       );
 
       savedBall = createdBalls[0].toObject();
@@ -99,20 +97,30 @@ if (!match.score) {
       match.score.runs += totalRuns;
       match.score.wickets += data.wickets ?? 0;
 
-      match.score.overs =
-        `${Math.floor(legalBallsAfter / 6)}.${legalBallsAfter % 6}`;
+      match.score.overs = `${Math.floor(legalBallsAfter / 6)}.${legalBallsAfter % 6}`;
 
       await match.save({ session });
     });
 
     // Broadcast only after the transaction commits.
-    if (savedBall) {
-      broadcastBall(data.matchId, savedBall);
-        await scorePredictions(
-    data.matchId,
-    savedBall.seq
-  );
-    }
+if (savedBall) {
+  broadcastBall(data.matchId, savedBall);
+
+  // Generate AI commentary in the background
+  addCommentaryJob({
+    matchId: data.matchId,
+    seq: savedBall.seq,
+    batter: data.batter,
+    bowler: data.bowler,
+    runs: data.runs,
+    wickets: data.wickets ?? 0,
+    extras: data.extras ?? 0,
+    commentary: data.commentary,
+     eventType: data.eventType ?? "normal",
+  });
+
+  await scorePredictions(data.matchId, savedBall.seq);
+}
 
     return savedBall;
   } finally {
