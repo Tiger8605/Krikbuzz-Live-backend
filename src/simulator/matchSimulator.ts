@@ -3,7 +3,7 @@ import Match from "../models/matchModel.js";
 import { addBall } from "../services/scoreService.js";
 
 const MATCH_ID = "demo";
-const BALL_INTERVAL = 3000;
+const BALL_INTERVAL = 10000;
 
 let simulatorTimer: ReturnType<typeof setTimeout> | null = null;
 let isRunning = false;
